@@ -3,11 +3,54 @@
         respond "OK" 200
     }
 
+    # Toggleable Maintenance Mode via Render Environment Variable (MAINTENANCE=true)
+    @maintenance expression `{env.MAINTENANCE} == "true"`
+    handle @maintenance {
+        header Content-Type "text/html; charset=utf-8"
+        respond `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scheduled Maintenance</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #334155}h1{margin-top:0;color:#38bdf8}p{color:#94a3b8;line-height:1.5}</style></head>
+<body><div class="box"><h1>Maintenance in Progress</h1><p>The AI server is temporarily offline for updates. Please check back shortly.</p></div></body></html>` 503
+    }
+
     handle {
-        reverse_proxy https://aiserver.tail1589ac.ts.net {
+        reverse_proxy https://ts.net {
             header_up Host aiserver.tail1589ac.ts.net
+            header_up X-Forwarded-Proto https
             header_up X-Real-Ip {header.CF-Connecting-IP}
             header_up X-Forwarded-For {header.X-Forwarded-For}
+            flush_interval -1
+            intercept_errors on
+        }
+    }
+
+    handle_errors {
+        header Content-Type "text/html; charset=utf-8"
+
+        # 502 / 504 = Tailscale or Anubis (:8923) did not respond
+        @anubis_down expression `{err.status_code} in [502, 504]`
+        handle @anubis_down {
+            respond `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bot Protection Offline</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #ef4444}h1{margin-top:0;color:#f87171}p{color:#94a3b8;line-height:1.5}</style></head>
+<body><div class="box"><h1>Bot Detection Unreachable</h1><p><strong>Anubis</strong> (bot detection service) did not respond. The server may be rebooting.</p></div></body></html>` 502
+        }
+
+        # 500 / 503 = Open WebUI (:8080) failed or did not respond
+        @webui_down expression `{err.status_code} in [500, 503]`
+        handle @webui_down {
+            respond `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chatbot Offline</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #f59e0b}h1{margin-top:0;color:#fbbf24}p{color:#94a3b8;line-height:1.5}</style></head>
+<body><div class="box"><h1>Chatbot Page Unreachable</h1><p><strong>Open WebUI</strong> (chatbot page) did not respond. Please try again in a moment.</p></div></body></html>` 503
+        }
+
+        # Catch-all for any other error status code
+        handle {
+            respond `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unknown Error</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #64748b}h1{margin-top:0;color:#cbd5e1}p{color:#94a3b8;line-height:1.5}</style></head>
+<body><div class="box"><h1>Unknown Error ({err.status_code})</h1><p>An unexpected error occurred while connecting to the server.</p></div></body></html>` {err.status_code}
         }
     }
 }
