@@ -9,8 +9,12 @@
         header Content-Type "text/html; charset=utf-8"
         respond `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scheduled Maintenance</title>
-<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #334155}h1{margin-top:0;color:#38bdf8}p{color:#94a3b8;line-height:1.5}</style></head>
-<body><div class="box"><h1>Maintenance in Progress</h1><p>The AI server is temporarily offline for updates. Please check back shortly.</p></div></body></html>` 503
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem}.box{width:100%;max-width:480px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #38bdf8}h1{margin:0 0 .5rem;color:#38bdf8;font-size:1.5rem}.sub{color:#cbd5e1;margin:0 0 1.25rem;line-height:1.5;font-size:.95rem}.row{padding:.75rem 0;border-top:1px solid #334155}.top{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}.desc{color:#94a3b8;font-size:.82rem;margin-top:.25rem;line-height:1.4}.ok{color:#4ade80}.maint{color:#38bdf8}</style></head>
+<body><div class="box"><h1>Scheduled Maintenance</h1><p class="sub">We've temporarily paused access to perform updates. Everything will be back shortly.</p>
+<div class="row"><div class="top"><span>Edge Proxy (Render)</span><span class="ok">● Operational</span></div><div class="desc">Routes encrypted HTTPS traffic safely to the server.</div></div>
+<div class="row"><div class="top"><span>Bot Detection (Anubis)</span><span class="maint">● Paused for Maintenance</span></div><div class="desc">Verifies you are human to protect the AI hardware from automated scrapers.</div></div>
+<div class="row"><div class="top"><span>Chatbot Page (Open WebUI)</span><span class="maint">● Paused for Maintenance</span></div><div class="desc">The main AI chat interface where you talk to the models.</div></div>
+</div></body></html>` 503
     }
 
     handle {
@@ -21,35 +25,51 @@
             header_up X-Forwarded-For {header.X-Forwarded-For}
             flush_interval -1
 
-            # Catch 500/502/503 responses returned by Anubis when Open WebUI is down
-            @upstream_webui_down status 500 502 503
+            # Anubis responded (500/502/503 with Cache-Control: no-store), meaning Open WebUI is down
+            @upstream_webui_down {
+                status 500 502 503
+                header Cache-Control *no-store*
+            }
             handle_response @upstream_webui_down {
                 header Content-Type "text/html; charset=utf-8"
                 respond `<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chatbot Offline</title>
-<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #f59e0b}h1{margin-top:0;color:#fbbf24}p{color:#94a3b8;line-height:1.5}</style></head>
-<body><div class="box"><h1>Chatbot Page Unreachable</h1><p><strong>Open WebUI</strong> (chatbot page) did not respond. Please try again in a moment.</p></div></body></html>` 503
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chatbot Page Down</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem}.box{width:100%;max-width:480px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #f59e0b}h1{margin:0 0 .5rem;color:#fbbf24;font-size:1.5rem}.sub{color:#cbd5e1;margin:0 0 1.25rem;line-height:1.5;font-size:.95rem}.row{padding:.75rem 0;border-top:1px solid #334155}.top{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}.desc{color:#94a3b8;font-size:.82rem;margin-top:.25rem;line-height:1.4}.ok{color:#4ade80}.down{color:#f87171}</style></head>
+<body><div class="box"><h1>Chatbot Page Unreachable</h1><p class="sub">Security checks passed, but the main chatbot page is offline right now so we can't load your chat.</p>
+<div class="row"><div class="top"><span>Edge Proxy (Render)</span><span class="ok">● Operational</span></div><div class="desc">Routes encrypted HTTPS traffic safely to the server.</div></div>
+<div class="row"><div class="top"><span>Bot Detection (Anubis)</span><span class="ok">● Operational</span></div><div class="desc">Confirmed you are a real visitor and not an automated bot.</div></div>
+<div class="row"><div class="top"><span>Chatbot Page (Open WebUI)</span><span class="down">● Down / Not Responding</span></div><div class="desc">The main AI chat interface is restarting or offline—please try again in a moment.</div></div>
+</div></body></html>` 503
+            }
+
+            # Tailscale returned 502/504 without Anubis headers -> Both Anubis and Chatbot are unreachable
+            @upstream_anubis_down {
+                status 502 504
+                not header Cache-Control *no-store*
+            }
+            handle_response @upstream_anubis_down {
+                header Content-Type "text/html; charset=utf-8"
+                respond `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Services Unreachable</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem}.box{width:100%;max-width:480px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #ef4444}h1{margin:0 0 .5rem;color:#f87171;font-size:1.5rem}.sub{color:#cbd5e1;margin:0 0 1.25rem;line-height:1.5;font-size:.95rem}.row{padding:.75rem 0;border-top:1px solid #334155}.top{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}.desc{color:#94a3b8;font-size:.82rem;margin-top:.25rem;line-height:1.4}.ok{color:#4ade80}.down{color:#f87171}</style></head>
+<body><div class="box"><h1>Server Services Down</h1><p class="sub">We can't let you in right now because our bot protection can't verify whether you're human or a bot, and the main chatbot page is also unreachable.</p>
+<div class="row"><div class="top"><span>Edge Proxy (Render)</span><span class="ok">● Operational</span></div><div class="desc">Routes encrypted HTTPS traffic safely to the server.</div></div>
+<div class="row"><div class="top"><span>Bot Detection (Anubis)</span><span class="down">● Down / Not Responding</span></div><div class="desc">Needed to check if you're a real user or a scraper bot—without it, access stays locked for security.</div></div>
+<div class="row"><div class="top"><span>Chatbot Page (Open WebUI)</span><span class="down">● Down / Unreachable</span></div><div class="desc">The main AI chat interface is offline or waiting on the host PC to finish rebooting.</div></div>
+</div></body></html>` 502
             }
         }
     }
 
-    # Catch transport errors when Tailscale or Anubis (:8923) is completely unreachable
+    # Catch-all for any other unexpected error
     handle_errors {
         header Content-Type "text/html; charset=utf-8"
-
-        @anubis_down expression `{err.status_code} in [502, 504]`
-        handle @anubis_down {
-            respond `<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bot Protection Offline</title>
-<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #ef4444}h1{margin-top:0;color:#f87171}p{color:#94a3b8;line-height:1.5}</style></head>
-<body><div class="box"><h1>Bot Detection Unreachable</h1><p><strong>Anubis</strong> (bot detection service) did not respond. The server may be rebooting.</p></div></body></html>` 502
-        }
-
-        handle {
-            respond `<!doctype html>
+        respond `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unknown Error</title>
-<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{max-width:440px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #64748b}h1{margin-top:0;color:#cbd5e1}p{color:#94a3b8;line-height:1.5}</style></head>
-<body><div class="box"><h1>Unknown Error ({err.status_code})</h1><p>An unexpected error occurred while connecting to the server.</p></div></body></html>` {err.status_code}
-        }
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem}.box{width:100%;max-width:480px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #64748b}h1{margin:0 0 .5rem;color:#cbd5e1;font-size:1.5rem}.sub{color:#cbd5e1;margin:0 0 1.25rem;line-height:1.5;font-size:.95rem}.row{padding:.75rem 0;border-top:1px solid #334155}.top{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}.desc{color:#94a3b8;font-size:.82rem;margin-top:.25rem;line-height:1.4}.ok{color:#4ade80}.err{color:#f87171}</style></head>
+<body><div class="box"><h1>Unknown Error ({err.status_code})</h1><p class="sub">Something unexpected blocked the connection before we could verify your session or load the chatbot.</p>
+<div class="row"><div class="top"><span>Edge Proxy (Render)</span><span class="ok">● Operational</span></div><div class="desc">Routes encrypted HTTPS traffic safely to the server.</div></div>
+<div class="row"><div class="top"><span>Server Connection</span><span class="err">● Unexpected Error ({err.status_code})</span></div><div class="desc">An unknown error occurred—please refresh in a few seconds.</div></div>
+</div></body></html>` {err.status_code}
     }
 }
