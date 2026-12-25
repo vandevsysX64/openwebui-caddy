@@ -25,10 +25,10 @@
             header_up X-Forwarded-For {header.X-Forwarded-For}
             flush_interval -1
 
-            # 1. Anubis responded (has Cache-Control: no-store), meaning Open WebUI is down
+            # 1. Anubis responded with an HTML error page (text/html), meaning Anubis IS alive and Open WebUI (:8080) is down
             @upstream_webui_down {
                 status 500 502 503
-                header Cache-Control *no-store*
+                header Content-Type text/html*
             }
             handle_response @upstream_webui_down {
                 header Content-Type "text/html; charset=utf-8"
@@ -42,7 +42,7 @@
 </div></body></html>` 503
             }
 
-            # 2. Fallback 502/504 (no Anubis header) -> Both Anubis and Chatbot are unreachable
+            # 2. Tailscale returned plain-text 502/504 -> Both Anubis (:8923) and Chatbot are unreachable
             @upstream_anubis_down status 502 504
             handle_response @upstream_anubis_down {
                 header Content-Type "text/html; charset=utf-8"
