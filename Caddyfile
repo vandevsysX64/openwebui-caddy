@@ -17,7 +17,7 @@
     }
 
     handle {
-        reverse_proxy https://ts.net {
+        reverse_proxy https://aiserver.tail1589ac.ts.net {
             header_up Host aiserver.tail1589ac.ts.net
             header_up X-Forwarded-Proto https
             header_up X-Real-Ip {header.CF-Connecting-IP}
