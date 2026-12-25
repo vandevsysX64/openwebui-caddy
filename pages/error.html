@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Connection Error</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem}
+    .box{width:100%;max-width:480px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #64748b}
+    h1{margin:0 0 .5rem;color:#cbd5e1;font-size:1.5rem}
+    .sub{color:#cbd5e1;margin:0 0 1.25rem;line-height:1.5;font-size:.95rem}
+    .row{padding:.75rem 0;border-top:1px solid #334155}
+    .top{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}
+    .desc{color:#94a3b8;font-size:.82rem;margin-top:.25rem;line-height:1.4}
+    .ok{color:#4ade80}.err{color:#f87171}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Connection Error</h1>
+    <p class="sub">Something unexpected blocked the connection before we could verify your session or load the chatbot.</p>
+    <div class="row"><div class="top"><span>Edge Proxy (Render)</span><span class="ok">● Operational</span></div><div class="desc">Routes encrypted HTTPS traffic safely to the server.</div></div>
+    <div class="row"><div class="top"><span>Server Connection</span><span class="err">● Unexpected Error</span></div><div class="desc">An unknown error occurred—please refresh in a few seconds.</div></div>
+  </div>
+</body>
+</html>
