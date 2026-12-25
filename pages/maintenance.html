@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Scheduled Maintenance</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem}
+    .box{width:100%;max-width:480px;padding:2rem;background:#1e293b;border-radius:12px;border:1px solid #38bdf8}
+    h1{margin:0 0 .5rem;color:#38bdf8;font-size:1.5rem}
+    .sub{color:#cbd5e1;margin:0 0 1.25rem;line-height:1.5;font-size:.95rem}
+    .row{padding:.75rem 0;border-top:1px solid #334155}
+    .top{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}
+    .desc{color:#94a3b8;font-size:.82rem;margin-top:.25rem;line-height:1.4}
+    .ok{color:#4ade80}.maint{color:#38bdf8}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Scheduled Maintenance</h1>
+    <p class="sub">We've temporarily paused access to perform updates. Everything will be back shortly.</p>
+    <div class="row"><div class="top"><span>Edge Proxy (Render)</span><span class="ok">● Operational</span></div><div class="desc">Routes encrypted HTTPS traffic safely to the server.</div></div>
+    <div class="row"><div class="top"><span>Bot Detection (Anubis)</span><span class="maint">● Paused for Maintenance</span></div><div class="desc">Verifies you are human to protect the AI hardware from automated scrapers.</div></div>
+    <div class="row"><div class="top"><span>Chatbot Page (Open WebUI)</span><span class="maint">● Paused for Maintenance</span></div><div class="desc">The main AI chat interface where you talk to the models.</div></div>
+    <div class="row"><div class="top"><span>AI Engine (Ollama)</span><span class="maint">● Paused for Maintenance</span></div><div class="desc">Runs the local language models on the host CPU.</div></div>
+  </div>
+</body>
+</html>
