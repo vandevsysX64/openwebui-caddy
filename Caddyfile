@@ -4,36 +4,12 @@
     }
 
     handle /healthz/* {
-        rewrite * /
         reverse_proxy https://aiserver.tail1589ac.ts.net:8443 {
             header_up Host aiserver.tail1589ac.ts.net
             header_up X-Forwarded-Proto https
 
-            @anubis_ok {
-                expression `{http.request.orig_uri.path} == "/healthz/anubis"`
-                body `"anubis": true`
-            }
-            handle_response @anubis_ok {
-                respond "OK (anubis)" 200
-            }
-
-            @openwebui_ok {
-                expression `{http.request.orig_uri.path} == "/healthz/openwebui"`
-                body `"openwebui": true`
-            }
-            handle_response @openwebui_ok {
-                respond "OK (openwebui)" 200
-            }
-
-            @ollama_ok {
-                expression `{http.request.orig_uri.path} == "/healthz/ollama"`
-                body `"ollama": true`
-            }
-            handle_response @ollama_ok {
-                respond "OK (ollama)" 200
-            }
-
-            handle_response {
+            @down status 500 502 503 504
+            handle_response @down {
                 respond "DOWN" 503
             }
         }
