@@ -23,9 +23,16 @@
     }
 
     handle /status {
-        root * /srv/pages
-        rewrite * /status.html
-        file_server
+        rewrite * /SJJ4dGRdDz
+        reverse_proxy https://stats.uptimerobot.com {
+            header_up Host stats.uptimerobot.com
+        }
+    }
+
+    handle /assets/* {
+        reverse_proxy https://stats.uptimerobot.com {
+            header_up Host stats.uptimerobot.com/
+        }
     }
 
     handle {
