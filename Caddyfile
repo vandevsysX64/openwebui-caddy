@@ -26,6 +26,7 @@
         rewrite * /SJJ4dGRdDz
         reverse_proxy https://stats.uptimerobot.com {
             header_up Host stats.uptimerobot.com
+            header_up Referer https://stats.uptimerobot.com
         }
     }
 
@@ -35,6 +36,14 @@
         }
     }
 
+    @ur_api path /api/get* /api/psp*
+    handle @ur_api {
+        reverse_proxy https://stats.uptimerobot.com {
+            header_up Host stats.uptimerobot.com
+            header_up Referer https://stats.uptimerobot.com
+        }
+    }
+    
     handle {
         reverse_proxy https://aiserver.tail1589ac.ts.net {
             header_up Host aiserver.tail1589ac.ts.net
